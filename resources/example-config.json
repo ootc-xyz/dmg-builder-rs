@@ -1,0 +1,17 @@
+{
+  "dmg": {
+    "background": "./bg.png",
+    "windowSize": {
+      "width": 660,
+      "height": 532
+    },
+    "appPosition": {
+      "x": 160,
+      "y": 200
+    },
+    "applicationFolderPosition": {
+      "x": 500,
+      "y": 200
+    }
+  }
+}

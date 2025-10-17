@@ -1,0 +1,65 @@
+name: Manual DMG Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      output-name:
+        description: "Name of the DMG artifact to produce"
+        required: false
+        default: "workflow-example.dmg"
+      release-tag:
+        description: "Git tag for the release (auto-generated if empty)"
+        required: false
+      release-name:
+        description: "Release title (auto-generated if empty)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Prepare release metadata
+        run: |
+          timestamp="$(date -u '+%Y%m%d-%H%M')"
+          tag="${{ inputs.release-tag }}"
+          if [ -z "$tag" ]; then
+            tag="test-${timestamp}"
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+
+          rel_name="${{ inputs.release-name }}"
+          if [ -z "$rel_name" ]; then
+            rel_name="Manual DMG build ${timestamp}"
+          fi
+          echo "RELEASE_NAME=$rel_name" >> "$GITHUB_ENV"
+
+      - name: Build example DMG
+        env:
+          OUTPUT_DMG: ${{ inputs.output-name }}
+        run: |
+          cargo run --example create-dmg -- --config resources/example-config.json --output "target/${OUTPUT_DMG}"
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.output-name }}
+          path: target/${{ inputs.output-name }}
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_NAME }}
+          target_commitish: ${{ github.sha }}
+          files: target/${{ inputs.output-name }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
